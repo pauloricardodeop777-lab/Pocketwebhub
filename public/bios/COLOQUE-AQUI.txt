@@ -1,0 +1,8 @@
+Coloque aqui as BIOS dos seus Game Boys (opcional), com estes nomes exatos:
+
+  gb_bios.bin    -> Game Boy
+  gbc_bios.bin   -> Game Boy Color
+  gba_bios.bin   -> Game Boy Advance
+
+Use só arquivos extraídos do seu próprio aparelho.
+Não é obrigatório: os jogos rodam sem elas.

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Hub – Game Boy e Atari no navegador</title>
+<style>
+  :root {
+    --shell: #cfcbc0;
+    --shell-edge: #a9a597;
+    --ink: #2b2a33;
+    --ink-soft: #5d5b66;
+    --screen-bg: #9bbc0f;
+    --screen-dark: #0f380f;
+    --screen-mid: #306230;
+    --panel: #e4e1d8;
+    --magenta: #8b1e5a;
+    --line: #b5b1a3;
+    --btn: #8b1e5a;
+    --btn-down: #5c1239;
+    --dpad: #2f2d38;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --shell: #2f2a3d; --shell-edge: #1d1a28; --ink: #ece9f5; --ink-soft: #a9a4bd;
+      --panel: #25212f; --magenta: #e0589a; --line: #463f5a;
+      --btn: #c2457f; --btn-down: #8b2b5a; --dpad: #14121b;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--shell); color: var(--ink); font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; line-height: 1.45; min-height: 100vh; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); font-style: italic; font-weight: 900; letter-spacing: -0.02em; }
+  h1 span { color: var(--magenta); }
+  header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 60ch; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+
+  /* ---------- Console ---------- */
+  .console { background: var(--panel); border: 3px solid var(--shell-edge); border-radius: 14px 14px 48px 14px; padding: 18px 18px 22px; box-shadow: 4px 6px 0 var(--shell-edge); }
+  .bezel { background: #4a4756; border-radius: 10px 10px 36px 10px; padding: 14px 16px 18px; }
+  .bezel small { display: block; color: #b9b5c9; font-size: .7rem; margin-bottom: 8px; font-style: italic; }
+  .screen { position: relative; background: var(--screen-bg); aspect-ratio: 10 / 9; width: 100%; border: 3px solid var(--screen-dark); overflow: hidden; margin-inline: auto; }
+  .screen.gba { aspect-ratio: 3 / 2; }
+  .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  .idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--screen-dark); padding: 16px; font-weight: 700; }
+  .idle b { font-size: 1.3rem; display: block; margin-bottom: 4px; }
+  .idle span { font-weight: 400; font-size: .9rem; }
+  .now { margin: 14px 2px 0; font-weight: 700; min-height: 1.4em; }
+  .now em { color: var(--ink-soft); font-weight: 400; }
+
+  /* ---------- Controles na tela ---------- */
+  .pad { margin-top: 18px; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .pad button, .dpad { touch-action: none; -webkit-touch-callout: none; }
+  .shoulders { display: none; justify-content: space-between; margin-bottom: 10px; }
+  .pad.gba .shoulders { display: flex; }
+  .shoulder { width: 38%; height: 44px; border-radius: 22px 22px 8px 8px; background: var(--dpad); color: #fff; border: 0; font: inherit; font-weight: 900; font-size: 1.1rem; }
+  .pad-main { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; }
+
+  .dpad { position: relative; width: clamp(130px, 34vw, 170px); aspect-ratio: 1; flex: none; }
+  .dpad::before, .dpad::after { content: ""; position: absolute; background: var(--dpad); border-radius: 8px; }
+  .dpad::before { left: 33.3%; right: 33.3%; top: 0; bottom: 0; }
+  .dpad::after { top: 33.3%; bottom: 33.3%; left: 0; right: 0; }
+  .dpad i { position: absolute; z-index: 1; width: 33.3%; height: 33.3%; display: grid; place-content: center; color: #8d8a9c; font-style: normal; font-size: clamp(1.1rem, 4vw, 1.5rem); transition: color .05s; }
+  .dpad i.on { color: #fff; }
+  .dpad .up { left: 33.3%; top: 0; } .dpad .down { left: 33.3%; bottom: 0; }
+  .dpad .left { left: 0; top: 33.3%; } .dpad .right { right: 0; top: 33.3%; }
+
+  .ab { position: relative; width: clamp(130px, 34vw, 170px); aspect-ratio: 1.1; flex: none; }
+  .ab button { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; background: var(--btn); color: #fff; border: 0; font: inherit; font-weight: 900; font-size: 1.3rem; box-shadow: 0 4px 0 var(--btn-down); }
+  .ab button.on { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-down); background: var(--btn-down); }
+  .ab .b { left: 0; bottom: 4%; } .ab .a { right: 0; top: 4%; }
+
+  .mid { display: flex; justify-content: center; gap: 22px; margin-top: 16px; }
+  .mid button { background: var(--dpad); color: #fff; border: 0; border-radius: 999px; padding: 9px 22px; font: inherit; font-weight: 700; font-size: .85rem; transform: rotate(-20deg); }
+  .mid button.on, .shoulder.on { background: var(--magenta); }
+
+  .modebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: .85rem; color: var(--ink-soft); }
+  .modebar b { color: var(--ink); }
+  .slots { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+  .slot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .slot small { color: var(--ink-soft); }
+  .slot .acts { display: flex; gap: 6px; flex: none; }
+  dialog h4 { margin: 16px 0 6px; font-size: .95rem; }
+  .filebtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filebtns .btn { margin: 0; padding: 5px 12px; font-size: .85rem; font-weight: 700; display: inline-block; }
+  .codebox { display: flex; gap: 6px; margin-bottom: 6px; }
+  #saveDlg { max-width: 460px; max-height: 92vh; overflow-y: auto; }
+  .quickbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .quickbar button { flex: 1 1 130px; padding: 12px 14px; font-size: 1rem; }
+  .quickmsg { min-height: 1.3em; margin: 6px 2px 0; font-size: .9rem; font-weight: 700; color: var(--magenta); }
+  .numhint { margin: 10px 0 0; font-size: .85rem; color: var(--ink-soft); }
+  .numhint b { color: var(--ink); }
+  .lite { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: .85rem; color: var(--ink-soft); }
+  .lite input { width: 18px; height: 18px; accent-color: var(--magenta); }
+  .console-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+  /* ---------- Botões e lista ---------- */
+  button, .btn { font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); padding: 9px 16px; border-radius: 999px; }
+  button.primary { background: var(--magenta); border-color: var(--magenta); color: #fff; }
+  button.small { padding: 5px 12px; font-size: .85rem; }
+  button.ghost { border-color: var(--line); font-weight: 400; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 4px solid var(--magenta); outline-offset: 2px; }
+  .pad button:focus-visible { outline-offset: 3px; }
+
+  .library { background: var(--panel); border: 3px solid var(--shell-edge); border-radius: 14px; padding: 16px; }
+  .library h2 { margin: 0 0 4px; font-size: 1.2rem; }
+  .hint { color: var(--ink-soft); font-size: .85rem; margin: 0 0 12px; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input[type=search] { flex: 1 1 140px; font: inherit; padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--ink); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 460px; overflow-y: auto; }
+  .rom { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .rom .name { font-weight: 700; overflow-wrap: anywhere; }
+  .rom .meta { color: var(--ink-soft); font-size: .8rem; grid-column: 1; }
+  .rom .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+  .tag { display: inline-block; font-size: .7rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; background: var(--screen-mid); color: #e8f5c8; margin-right: 6px; }
+  .empty { color: var(--ink-soft); text-align: center; padding: 22px 8px; border: 2px dashed var(--line); border-radius: 10px; }
+
+  dialog { border: 3px solid var(--shell-edge); border-radius: 14px; background: var(--panel); color: var(--ink); max-width: 420px; width: calc(100% - 32px); padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog h3 { margin: 0 0 12px; }
+  label { display: block; font-weight: 700; font-size: .9rem; margin: 10px 0 4px; }
+  input[type=text], input[type=file] { width: 100%; font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
+  .progress { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 12px; display: none; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--magenta); transition: width .2s; }
+  .legal { font-size: .78rem; color: var(--ink-soft); margin-top: 12px; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .status { min-height: 1.3em; font-size: .85rem; margin-top: 8px; color: var(--magenta); font-weight: 700; }
+
+  /* ---------- Tela cheia (mantém os controles) ---------- */
+  .console:fullscreen { display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 0; border: 0; box-shadow: none; padding: 12px; overflow: auto; }
+  .console:fullscreen .bezel { width: auto; max-width: 100%; }
+  .console:fullscreen .screen { width: auto; height: min(58vh, 100vw); max-width: 100%; }
+  .console:fullscreen .pad { width: min(100%, 560px); }
+  .console:fullscreen .console-actions { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pocket <span>Hub</span></h1>
+  <p>Jogue Game Boy, Game Boy Color, Game Boy Advance e Atari (2600, 7800 e Lynx) no navegador. Escolha uma ROM da biblioteca ou envie a sua.</p>
+</header>
+
+<main>
+  <section class="console" id="console" aria-label="Console">
+    <div class="bezel">
+      <small>DOT MATRIX WITH STEREO SOUND</small>
+      <div class="screen" id="screen">
+        <div class="idle"><div><b>Nenhum jogo carregado</b><span>Escolha uma ROM na biblioteca ou abra um arquivo do seu aparelho.</span></div></div>
+      </div>
+    </div>
+    <p class="now" id="now"><em>Aguardando cartucho…</em></p>
+    <div class="quickbar">
+      <button class="primary" id="menuBtn" disabled>⏸ Menu de pausa</button>
+      <button id="qSave" disabled>💾 Salvar rápido</button>
+      <button id="qLoad" disabled>Carregar rápido</button>
+    </div>
+    <p class="quickmsg" id="quickMsg" role="status"></p>
+
+    <div class="pad" id="pad" aria-label="Controles do jogo">
+      <div class="shoulders">
+        <button data-btn="10" class="shoulder" aria-label="L">L</button>
+        <button data-btn="11" class="shoulder" aria-label="R">R</button>
+      </div>
+      <div class="pad-main">
+        <div class="dpad" id="dpad" role="group" aria-label="Direcional">
+          <i class="up" data-dir="4">▲</i><i class="down" data-dir="5">▼</i>
+          <i class="left" data-dir="6">◀</i><i class="right" data-dir="7">▶</i>
+        </div>
+        <div class="ab">
+          <button data-btn="0" class="b" aria-label="B">B</button>
+          <button data-btn="8" class="a" aria-label="A">A</button>
+        </div>
+      </div>
+      <div class="mid">
+        <button data-btn="2">Select</button>
+        <button data-btn="3">Start</button>
+      </div>
+    </div>
+
+    <div class="modebar">
+      <span id="modeLabel">Escolha um jogo para começar.</span>
+      <button class="ghost small" id="modeBtn">Voltar ao menu</button>
+    </div>
+    <p class="numhint"><b>Números do controle:</b> 2 ↑ · 8 ↓ · 4 ← · 6 → · 5 = A · 0 = B · 7 = Select · 9 = Start · 1 = L · 3 = R · P = menu de pausa</p>
+
+    <div class="console-actions">
+      <label class="btn" style="margin:0" for="localFile" tabindex="0" id="localLabel">Abrir arquivo local</label>
+      <input type="file" id="localFile" accept=".gb,.gbc,.gba,.a26,.a78,.lnx" hidden>
+      <button id="fullBtn" class="ghost">Tela cheia</button>
+      <label class="lite"><input type="checkbox" id="lite"> Modo leve (GBA)</label>
+    </div>
+  </section>
+
+  <section class="library" aria-label="Biblioteca de ROMs">
+    <h2>Biblioteca compartilhada</h2>
+    <p class="hint">ROMs enviadas por todo mundo que usa o site.</p>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Buscar jogo…" aria-label="Buscar jogo">
+      <button class="primary" id="openUpload">Enviar ROM</button>
+      <button class="ghost small" id="refresh">Atualizar</button>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+</main>
+
+<dialog id="uploadDlg">
+  <h3>Enviar ROM</h3>
+  <label for="upFile">Arquivo (.gb, .gbc, .gba, .a26, .a78 ou .lnx, até 32 MB)</label>
+  <input type="file" id="upFile" accept=".gb,.gbc,.gba,.a26,.a78,.lnx">
+  <label for="upName">Nome do jogo</label>
+  <input type="text" id="upName" maxlength="60" placeholder="Ex.: Tetris">
+  <label for="upUser">Seu apelido</label>
+  <input type="text" id="upUser" maxlength="24" placeholder="Ex.: Mano">
+  <div class="progress" id="prog"><i></i></div>
+  <p class="status" id="upStatus" role="status"></p>
+  <p class="legal">Envie apenas ROMs que você tem o direito de usar: jogos que você possui, homebrews ou domínio público. Todos os usuários do site podem ver e baixar o que for enviado.</p>
+  <div class="dlg-actions">
+    <button class="ghost" id="cancelUp">Cancelar</button>
+    <button class="primary" id="doUpload">Enviar</button>
+  </div>
+</dialog>
+
+<dialog id="saveDlg">
+  <h3>Salvar e carregar</h3>
+  <p class="hint" id="saveNote"></p>
+  <ul class="slots" id="slots"></ul>
+
+  <h4>Arquivos no seu aparelho</h4>
+  <div class="filebtns">
+    <button class="small" id="dlState">Baixar estado</button>
+    <label class="btn" for="upState" tabindex="0" id="upStateLbl">Abrir estado</label>
+    <input type="file" id="upState" hidden>
+    <button class="small" id="dlSav">Baixar save (.sav)</button>
+    <label class="btn" for="upSav" tabindex="0" id="upSavLbl">Abrir save (.sav)</label>
+    <input type="file" id="upSav" hidden>
+  </div>
+
+  <h4>Código dos seus saves</h4>
+  <p class="hint">Seus saves do servidor ficam ligados a este código. Use o mesmo código em outro aparelho para acessar os mesmos saves. Guarde-o: quem tiver o código acessa seus saves.</p>
+  <div class="codebox"><input type="text" id="codeBox" readonly aria-label="Seu código"><button class="small" id="copyCode">Copiar</button></div>
+  <div class="codebox"><input type="text" id="newCode" placeholder="Colar outro código" aria-label="Outro código"><button class="small" id="useCode">Usar</button></div>
+
+  <p class="status" id="saveStatus" role="status"></p>
+  <div class="dlg-actions"><button class="primary" id="closeSave">Fechar</button></div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB');
+
+/* Token anônimo: prova que você é quem enviou a ROM (para poder removê-la) */
+function ownerToken() {
+  let t = localStorage.getItem('pocket-owner');
+  if (!t) {
+    const a = new Uint8Array(24); crypto.getRandomValues(a);
+    t = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('pocket-owner', t);
+  }
+  return t;
+}
+let TOKEN = ownerToken();
+
+/* ---------- Emulador ---------- */
+// Usa o emulador guardado no servidor (public/emulator/data) se estiver instalado; senão, o CDN.
+let emuPath = null;
+async function getEmuPath() {
+  if (emuPath) return emuPath;
+  emuPath = 'https://cdn.emulatorjs.org/stable/data/';
+  if (!new URLSearchParams(location.search).has('cdn')) {
+    try {
+      const r = await fetch('/emulator/data/ready.txt', { cache: 'no-store' });
+      if (r.ok) emuPath = '/emulator/data/';
+    } catch {}
+  }
+  return emuPath;
+}
+
+function systemFromName(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'gba') return { core: 'gba', label: 'GBA' };
+  if (ext === 'a26') return { core: 'atari2600', label: 'Atari 2600', ratio: '4 / 3' };
+  if (ext === 'a78') return { core: 'atari7800', label: 'Atari 7800', ratio: '4 / 3' };
+  if (ext === 'lnx') return { core: 'lynx', label: 'Lynx', ratio: '160 / 102' };
+  if (ext === 'gbc') return { core: 'gb', label: 'GBC' };
+  return { core: 'gb', label: 'GB' };
+}
+
+// BIOS opcional: se existir public/bios/gb_bios.bin, gbc_bios.bin ou gba_bios.bin, o emulador usa.
+async function findBios(sys) {
+  if (!['gb', 'gba'].includes(sys.core)) return '';
+  const name = sys.core === 'gba' ? 'gba_bios.bin' : sys.label === 'GBC' ? 'gbc_bios.bin' : 'gb_bios.bin';
+  try {
+    const r = await fetch('/bios/' + name, { method: 'HEAD' });
+    if (r.ok) return new URL('/bios/' + name, location.href).href;
+  } catch {}
+  return '';
+}
+
+let currentUrl = null;
+let currentRomId = null;
+let currentFile = '';
+let currentTitle = '';
+let frame = null;
+let gameLoaded = false;
+
+async function launch(bytes, fileName, title, romId = null) {
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = URL.createObjectURL(new Blob([bytes]));
+  const sys = systemFromName(fileName);
+  const path = await getEmuPath();
+  const bios = await findBios(sys);
+  // Modo leve: pula quadros automaticamente no GBA quando o aparelho não acompanha
+  const opts = { 'virtual-gamepad': 'disabled' };
+  if (sys.core === 'gba' && $('lite').checked) opts['mgba_frameskip'] = 'auto';
+  const doc = `<!doctype html><html><head><style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}
+.ejs_virtualGamepad_parent,.ejs_virtualGamepad_open{display:none!important}
+</style></head><body><div id="game"></div>
+<script>
+['keydown','keyup'].forEach(function(t){window.addEventListener(t,function(e){
+  try{ if(parent.__pocketKey && parent.__pocketKey(e)){e.preventDefault();e.stopImmediatePropagation();} }catch(_){}
+},true);});
+EJS_player='#game';
+EJS_core=${JSON.stringify(sys.core)};
+EJS_gameUrl=${JSON.stringify(currentUrl)};
+EJS_gameName=${JSON.stringify(fileName.replace(/[^\w.\- ]/g, '_'))};
+EJS_pathtodata=${JSON.stringify(path)};
+EJS_startOnLoaded=true;
+${bios ? 'EJS_biosUrl=' + JSON.stringify(bios) + ';' : ''}
+EJS_language='pt-BR';
+EJS_defaultOptions=${JSON.stringify(opts)};
+<\/script><script src="${path}loader.js"><\/script></body></html>`;
+
+  const screen = $('screen');
+  screen.innerHTML = '';
+  screen.classList.toggle('gba', sys.core === 'gba');
+  screen.style.aspectRatio = sys.ratio || '';
+  $('pad').classList.toggle('gba', sys.core === 'gba');
+  frame = document.createElement('iframe');
+  frame.allow = 'autoplay; fullscreen; gamepad';
+  frame.title = 'Emulador';
+  frame.srcdoc = doc;
+  screen.appendChild(frame);
+  gameLoaded = true;
+  currentRomId = romId;
+  currentTitle = title;
+  currentFile = fileName;
+  ['menuBtn', 'qSave', 'qLoad'].forEach((id) => { $(id).disabled = false; });
+  $('now').innerHTML = `Jogando: ${esc(title)} <em>(${sys.label})</em>`;
+  setMode('game');
+}
+
+$('localFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  await launch(await f.arrayBuffer(), f.name, f.name.replace(/\.[^.]+$/, ''));
+  e.target.value = '';
+});
+$('localLabel').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('localFile').click(); });
+
+$('fullBtn').addEventListener('click', () => {
+  const el = $('console');
+  (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+});
+
+$('lite').checked = localStorage.getItem('pocket-lite') === '1';
+$('lite').addEventListener('change', () => localStorage.setItem('pocket-lite', $('lite').checked ? '1' : '0'));
+
+// Aquece o cache com os arquivos do emulador enquanto o navegador está ocioso
+function warmUp() {
+  if (navigator.connection && navigator.connection.saveData) return;
+  getEmuPath().then((p) => ['loader.js', 'emulator.min.js', 'emulator.min.css'].forEach((f) => fetch(p + f, { mode: 'no-cors' }).catch(() => {})));
+}
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(warmUp);
+
+/* ---------- Controles (tela, teclado e controle de TV) ---------- */
+// Índices do RetroArch: B0 Y1 SELECT2 START3 UP4 DOWN5 LEFT6 RIGHT7 A8 X9 L10 R11
+const pressed = {};
+function emu() { try { return frame && frame.contentWindow.EJS_emulator; } catch { return null; } }
+
+function setBtn(i, down) {
+  if (!!pressed[i] === down) return;
+  pressed[i] = down;
+  try { const e = emu(); if (e && e.gameManager) e.gameManager.simulateInput(0, i, down ? 1 : 0); } catch {}
+  document.querySelectorAll(`[data-btn="${i}"]`).forEach((el) => el.classList.toggle('on', down));
+  document.querySelectorAll(`[data-dir="${i}"]`).forEach((el) => el.classList.toggle('on', down));
+  if (down && navigator.vibrate) navigator.vibrate(8);
+}
+
+// Botões A, B, Start, Select, L, R
+document.querySelectorAll('[data-btn]').forEach((el) => {
+  const i = Number(el.dataset.btn);
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); setBtn(i, true); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => el.addEventListener(t, () => setBtn(i, false)));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+
+// Direcional: um dedo só, com diagonais
+const dpad = $('dpad');
+function dpadMove(e) {
+  const r = dpad.getBoundingClientRect();
+  const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const dead = 0.22;
+  setBtn(4, dy < -dead && Math.abs(dy) > Math.abs(dx) * 0.45);
+  setBtn(5, dy > dead && Math.abs(dy) > Math.abs(dx) * 0.45);
+  setBtn(6, dx < -dead && Math.abs(dx) > Math.abs(dy) * 0.45);
+  setBtn(7, dx > dead && Math.abs(dx) > Math.abs(dy) * 0.45);
+}
+function dpadRelease() { [4, 5, 6, 7].forEach((i) => setBtn(i, false)); }
+dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dpad.setPointerCapture(e.pointerId); dpadMove(e); });
+dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) dpadMove(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => dpad.addEventListener(t, dpadRelease));
+dpad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* Teclado / controle remoto de TV
+   Números: 2 cima · 8 baixo · 4 esquerda · 6 direita · 5 = A · 0 = B · 7 = Select · 9 = Start · 1 = L · 3 = R
+   Setas = direcional · OK/Enter = A · Voltar/Esc = alterna menu/jogo
+   Z ou Backspace = B · X ou Enter = A · S ou Espaço = Start · A ou Shift = Select
+   Botões coloridos da TV: vermelho = Select, verde = Start, amarelo = L, azul = R */
+const KEYS = {
+  ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7,
+  Enter: 8, x: 8, X: 8, z: 0, Z: 0, Backspace: 0,
+  s: 3, S: 3, ' ': 3, a: 2, A: 2, Shift: 2,
+  l: 10, L: 10, r: 11, R: 11,
+  // Números do controle remoto (e do teclado numérico): estilo telefone
+  '2': 4, '8': 5, '4': 6, '6': 7,   // cima, baixo, esquerda, direita
+  '5': 8, '0': 0,                   // A, B
+  '7': 2, '9': 3,                   // Select, Start
+  '1': 10, '3': 11,                 // L, R (GBA)
+};
+const CODES = { 403: 2, 404: 3, 405: 10, 406: 11 };               // botões coloridos (Tizen/webOS/Android TV)
+const BACK_CODES = [27, 10009, 461, 4, 166];                        // Esc, Voltar (Samsung, LG, Android)
+
+const dlgOpen = () => $('uploadDlg').open || $('saveDlg').open;
+let mode = 'menu'; // 'game' = setas controlam o jogo · 'menu' = setas navegam na página
+function setMode(m) {
+  mode = m;
+  $('modeLabel').innerHTML = m === 'game' ? '<b>Modo jogo:</b> números e setas controlam o jogo.' : '<b>Modo menu:</b> os números não controlam o jogo.';
+  $('modeBtn').textContent = m === 'game' ? 'Voltar ao menu' : 'Voltar ao jogo';
+  $('modeBtn').disabled = !gameLoaded && m === 'menu';
+  if (m === 'game') { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); }
+  else { dpadRelease(); Object.keys(pressed).forEach((i) => setBtn(Number(i), false)); }
+}
+$('modeBtn').addEventListener('click', () => setMode(mode === 'game' ? 'menu' : 'game'));
+
+// Retorna true se a tecla foi usada pelo jogo (o iframe do emulador também chama esta função)
+window.__pocketKey = function (e) {
+  if (e.type === 'keydown' && !e.repeat && (BACK_CODES.includes(e.keyCode) || e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack')) {
+    if (dlgOpen()) return false;
+    if (gameLoaded) { setMode(mode === 'game' ? 'menu' : 'game'); return true; }
+    return false;
+  }
+  if (!gameLoaded || mode !== 'game' || dlgOpen()) return false;
+  const t = e.target;
+  if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return false;
+  if (e.type === 'keydown' && !e.repeat && /^[pPmM]$/.test(e.key)) { $('menuBtn').click(); return true; }
+  const idx = CODES[e.keyCode] !== undefined ? CODES[e.keyCode] : KEYS[e.key];
+  if (idx === undefined) return false;
+  setBtn(idx, e.type === 'keydown');
+  return true;
+};
+['keydown', 'keyup'].forEach((t) => window.addEventListener(t, (e) => { if (window.__pocketKey(e)) e.preventDefault(); }, true));
+window.addEventListener('blur', () => Object.keys(pressed).forEach((i) => setBtn(Number(i), false)));
+
+
+/* ---------- Salvar / Carregar ---------- */
+const saveDlg = $('saveDlg');
+const sStatus = (t) => { $('saveStatus').textContent = t; };
+const gm = () => { const e = emu(); return e && e.gameManager; };
+const safeName = () => (currentTitle || 'jogo').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'jogo';
+
+function download(bytes, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes]));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function getSram() {
+  const g = gm();
+  const d = g && g.getSaveFile ? g.getSaveFile() : null;
+  return d && d.length ? d : null;
+}
+function setSram(bytes) {
+  const g = gm();
+  g.FS.writeFile(g.getSaveFilePath(), bytes);
+  g.loadSaveFiles();
+}
+const getState = () => { const g = gm(); return g ? g.getState() : null; };
+const putState = (b) => gm().loadState(b);
+
+function pauseGame() { try { const e = emu(); if (e && e.pause) e.pause(); } catch {} }
+function resumeGame() { try { const e = emu(); if (e && e.play) e.play(); } catch {} }
+
+/* Onde os saves ficam: no servidor (jogos da biblioteca) ou neste aparelho (arquivos abertos do aparelho) */
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open('pocket-saves', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('s');
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function idbRun(mode, fn) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('s', mode);
+    const req = fn(tx.objectStore('s'));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+const localKey = (slot) => `${currentFile}|${slot}`;
+const hdr = () => ({ 'X-Owner-Token': TOKEN });
+const store = {
+  where: () => (currentRomId ? 'no servidor' : 'neste aparelho'),
+  async list() {
+    const metas = {};
+    if (currentRomId) {
+      try {
+        const r = await fetch('/api/saves/' + currentRomId, { headers: hdr() });
+        if (r.ok) (await r.json()).forEach((m) => { metas[m.slot] = m; });
+      } catch {}
+    } else {
+      for (const k of ['sram', '1', '2', '3']) {
+        const v = await idbRun('readonly', (s) => s.get(localKey(k))).catch(() => null);
+        if (v) metas[k] = { slot: k, size: v.data.length, date: v.date };
+      }
+    }
+    return metas;
+  },
+  async put(slot, bytes) {
+    if (currentRomId) {
+      const r = await fetch(`/api/saves/${currentRomId}/${slot}`, { method: 'PUT', headers: hdr(), body: bytes });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'falha');
+    } else {
+      await idbRun('readwrite', (s) => s.put({ data: bytes, date: Date.now() }, localKey(slot)));
+    }
+  },
+  async get(slot) {
+    if (currentRomId) {
+      const r = await fetch(`/api/saves/${currentRomId}/${slot}`, { headers: hdr() });
+      return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    }
+    const v = await idbRun('readonly', (s) => s.get(localKey(slot)));
+    return v ? v.data : null;
+  },
+};
+
+/* Botões rápidos (sempre visíveis abaixo da tela) */
+let quickTimer;
+function quickMsg(t) {
+  $('quickMsg').textContent = t;
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(() => { $('quickMsg').textContent = ''; }, 4000);
+}
+$('qSave').addEventListener('click', async () => {
+  if (!gameLoaded) return quickMsg('Abra um jogo primeiro.');
+  try {
+    const st = getState();
+    if (!st) return quickMsg('O jogo ainda não está pronto.');
+    await store.put('1', new Uint8Array(st));
+    quickMsg(`Salvo no Estado 1 (${store.where()}).`);
+  } catch (e) { console.error(e); quickMsg('Não foi possível salvar.'); }
+});
+$('qLoad').addEventListener('click', async () => {
+  if (!gameLoaded) return quickMsg('Abra um jogo primeiro.');
+  try {
+    const b = await store.get('1');
+    if (!b) return quickMsg('Ainda não há nada salvo no Estado 1.');
+    putState(b);
+    quickMsg('Estado 1 carregado.');
+  } catch (e) { console.error(e); quickMsg('Não foi possível carregar.'); }
+});
+
+/* Menu de pausa */
+async function refreshSlots() {
+  const metas = await store.list();
+  const rows = [['sram', 'Save do jogo'], ['1', 'Estado 1'], ['2', 'Estado 2'], ['3', 'Estado 3']];
+  $('slots').innerHTML = rows.map(([k, label]) => {
+    const m = metas[k];
+    const info = m ? `${new Date(m.date).toLocaleString('pt-BR')} · ${fmtSize(m.size)}` : 'vazio';
+    return `<li class="slot"><span><b>${label}</b><br><small>${info}</small></span>
+      <span class="acts">
+        <button class="primary small" data-save="${k}">Salvar</button>
+        <button class="small" data-load="${k}" ${m ? '' : 'disabled'}>Carregar</button>
+      </span></li>`;
+  }).join('');
+}
+
+$('menuBtn').addEventListener('click', async () => {
+  if (!gameLoaded) return;
+  pauseGame();
+  setMode('menu');
+  $('codeBox').value = TOKEN;
+  $('newCode').value = '';
+  sStatus('');
+  $('saveNote').textContent = (currentRomId
+    ? 'O jogo está pausado. Os saves ficam no servidor, ligados ao seu código. '
+    : 'O jogo está pausado. Como foi aberto do seu aparelho, os saves ficam neste aparelho. ')
+    + 'Estado = foto exata do jogo agora. Save do jogo = o que você salvou dentro do jogo (salve lá primeiro).';
+  await refreshSlots();
+  saveDlg.showModal();
+});
+$('closeSave').addEventListener('click', () => saveDlg.close());
+saveDlg.addEventListener('close', () => { resumeGame(); setMode('game'); });
+
+$('slots').addEventListener('click', async (e) => {
+  const sv = e.target.closest('[data-save]');
+  const ld = e.target.closest('[data-load]');
+  const btn = sv || ld;
+  if (!btn) return;
+  const slot = btn.dataset.save || btn.dataset.load;
+  btn.disabled = true;
+  try {
+    if (sv) {
+      const data = slot === 'sram' ? getSram() : getState();
+      if (!data) sStatus(slot === 'sram' ? 'Ainda não há save dentro do jogo. Salve pelo menu do próprio jogo primeiro.' : 'O jogo ainda não está pronto.');
+      else { await store.put(slot, new Uint8Array(data)); sStatus(`Salvo (${store.where()})!`); }
+    } else {
+      const bytes = await store.get(slot);
+      if (!bytes) sStatus('Esse slot está vazio.');
+      else {
+        if (slot === 'sram') { setSram(bytes); sStatus('Save do jogo carregado!'); }
+        else { putState(bytes); saveDlg.close(); }
+      }
+    }
+  } catch (err) { console.error(err); sStatus('Não deu certo. Tente de novo com o jogo já aberto.'); }
+  await refreshSlots();
+});
+
+$('dlState').addEventListener('click', () => {
+  try { const d = getState(); if (!d) return sStatus('O jogo ainda não está pronto.'); download(d, safeName() + '.state'); sStatus('Estado baixado.'); }
+  catch (e) { console.error(e); sStatus('Não foi possível gerar o estado.'); }
+});
+$('dlSav').addEventListener('click', () => {
+  try { const d = getSram(); if (!d) return sStatus('Ainda não há save dentro do jogo. Salve pelo menu do jogo primeiro.'); download(d, safeName() + '.sav'); sStatus('Save baixado.'); }
+  catch (e) { console.error(e); sStatus('Não foi possível gerar o save.'); }
+});
+$('upState').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { putState(new Uint8Array(await f.arrayBuffer())); sStatus('Estado carregado!'); saveDlg.close(); }
+  catch (err) { console.error(err); sStatus('Esse arquivo não funcionou para este jogo.'); }
+});
+$('upSav').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { setSram(new Uint8Array(await f.arrayBuffer())); sStatus('Save carregado!'); }
+  catch (err) { console.error(err); sStatus('Esse arquivo não funcionou para este jogo.'); }
+});
+['upStateLbl', 'upSavLbl'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $(id).click(); }));
+
+$('copyCode').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(TOKEN); sStatus('Código copiado.'); }
+  catch { $('codeBox').select(); sStatus('Selecione e copie o código.'); }
+});
+$('useCode').addEventListener('click', async () => {
+  const c = $('newCode').value.trim();
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(c)) return sStatus('Código inválido.');
+  TOKEN = c; localStorage.setItem('pocket-owner', c);
+  $('codeBox').value = c; $('newCode').value = '';
+  sStatus('Código trocado. Seus saves e suas ROMs desse código aparecem agora.');
+  await refreshSlots();
+  loadLibrary();
+});
+
+/* ---------- Biblioteca (servidor) ---------- */
+let library = [];
+
+async function loadLibrary() {
+  $('list').innerHTML = '<li class="empty">Carregando…</li>';
+  try {
+    const r = await fetch('/api/roms', { headers: { 'X-Owner-Token': TOKEN } });
+    if (!r.ok) throw new Error(r.status);
+    library = await r.json();
+  } catch (e) {
+    console.error(e);
+    $('list').innerHTML = '<li class="empty">Não foi possível falar com o servidor. Toque em Atualizar para tentar de novo.</li>';
+    return;
+  }
+  renderList();
+}
+
+function renderList() {
+  const q = $('search').value.trim().toLowerCase();
+  const items = library.filter((r) => r.name.toLowerCase().includes(q));
+  $('list').innerHTML = items.length ? items.map((r) => `
+    <li class="rom">
+      <span class="name"><span class="tag">${esc(r.system)}</span>${esc(r.name)}</span>
+      <span class="meta">${fmtSize(r.size)} · enviado por ${esc(r.uploader)}</span>
+      <span class="acts">
+        <button class="primary small" data-play="${esc(r.id)}">Jogar</button>
+        ${r.mine ? `<button class="ghost small" data-del="${esc(r.id)}" aria-label="Remover ${esc(r.name)}">Remover</button>` : ''}
+      </span>
+    </li>`).join('')
+    : `<li class="empty">${library.length ? 'Nenhum jogo com esse nome.' : 'A biblioteca está vazia. Seja o primeiro a enviar uma ROM!'}</li>`;
+}
+
+$('list').addEventListener('click', (e) => {
+  const play = e.target.closest('[data-play]');
+  const del = e.target.closest('[data-del]');
+  if (play) playFromLibrary(play.dataset.play, play);
+  if (del) removeRom(del.dataset.del);
+});
+$('search').addEventListener('input', renderList);
+$('refresh').addEventListener('click', loadLibrary);
+
+async function playFromLibrary(id, btn) {
+  const meta = library.find((r) => r.id === id);
+  if (!meta) return;
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Baixando…';
+  try {
+    const r = await fetch(`/api/roms/${id}/file`);
+    if (!r.ok) throw new Error(r.status);
+    await launch(await r.arrayBuffer(), meta.fileName, meta.name, meta.id);
+    $('screen').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) {
+    console.error(err);
+    alert('Não foi possível baixar essa ROM. Tente de novo.');
+  }
+  btn.disabled = false; btn.textContent = old;
+}
+
+async function removeRom(id) {
+  const meta = library.find((r) => r.id === id);
+  if (!meta || !confirm(`Remover "${meta.name}" da biblioteca?`)) return;
+  const r = await fetch(`/api/roms/${id}`, { method: 'DELETE', headers: { 'X-Owner-Token': TOKEN } });
+  if (!r.ok) alert('Não foi possível remover.');
+  loadLibrary();
+}
+
+/* ---------- Envio ---------- */
+const dlg = $('uploadDlg');
+$('openUpload').addEventListener('click', () => { $('upStatus').textContent = ''; $('prog').style.display = 'none'; dlg.showModal(); });
+$('cancelUp').addEventListener('click', () => dlg.close());
+$('upFile').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (f && !$('upName').value) $('upName').value = f.name.replace(/\.[^.]+$/, '');
+});
+$('upUser').value = localStorage.getItem('pocket-user') || '';
+
+$('doUpload').addEventListener('click', () => {
+  const f = $('upFile').files[0];
+  const name = $('upName').value.trim();
+  const uploader = $('upUser').value.trim() || 'anônimo';
+  const status = $('upStatus');
+  if (!f) { status.textContent = 'Escolha um arquivo .gb, .gbc, .gba, .a26, .a78 ou .lnx.'; return; }
+  if (!/\.(gb|gbc|gba|a26|a78|lnx)$/i.test(f.name)) { status.textContent = 'Formato não suportado. Use .gb, .gbc, .gba, .a26, .a78 ou .lnx.'; return; }
+  if (f.size > 32 * 1024 * 1024) { status.textContent = 'Arquivo grande demais. O limite é 32 MB.'; return; }
+  if (!name) { status.textContent = 'Dê um nome ao jogo.'; return; }
+  localStorage.setItem('pocket-user', uploader);
+
+  $('doUpload').disabled = true;
+  $('prog').style.display = 'block';
+  const bar = $('prog').firstElementChild;
+  bar.style.width = '0';
+  status.textContent = 'Enviando…';
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/roms');
+  xhr.setRequestHeader('X-Owner-Token', TOKEN);
+  xhr.setRequestHeader('X-Rom-Name', encodeURIComponent(name));
+  xhr.setRequestHeader('X-Uploader', encodeURIComponent(uploader));
+  xhr.setRequestHeader('X-Filename', encodeURIComponent(f.name));
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
+  xhr.onload = async () => {
+    $('doUpload').disabled = false;
+    if (xhr.status === 201) {
+      status.textContent = 'Pronto! ROM enviada.';
+      $('upFile').value = ''; $('upName').value = '';
+      await loadLibrary();
+      setTimeout(() => dlg.close(), 600);
+    } else {
+      let msg = 'Erro ao enviar. Tente novamente.';
+      try { msg = JSON.parse(xhr.responseText).error || msg; } catch {}
+      status.textContent = msg;
+    }
+  };
+  xhr.onerror = () => { $('doUpload').disabled = false; status.textContent = 'Sem conexão com o servidor.'; };
+  xhr.send(f);
+});
+
+/* ---------- Início ---------- */
+setMode('menu');
+$('modeBtn').disabled = true;
+loadLibrary();
+</script>
+</body>
+</html>
