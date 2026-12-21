@@ -137,6 +137,21 @@
   .console:fullscreen .pad { width: min(100%, 560px); }
   .console:fullscreen .console-actions { display: none; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  .hub-nav{max-width:1100px;margin:10px auto;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap}
+  .hub-nav button,.home-actions button{padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700}
+  .hub-nav button.primary,.home-actions button.primary{background:var(--magenta);color:white}
+  .home-screen,.store-screen{max-width:1100px;margin:12px auto 40px;padding:16px}
+  .home-intro{text-align:center;margin:12px 0 24px}
+  .home-intro h2{font-size:clamp(1.5rem,4vw,2.2rem);margin:0}
+  .home-intro p{color:var(--ink-soft)}
+  .systems-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+  .system-card{min-height:115px;padding:16px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:8px;font:inherit;cursor:pointer}
+  .system-card strong{font-size:1.05rem}.system-card span{color:var(--ink-soft);font-size:.85rem}
+  .system-card.selected{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta)}
+  .home-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:24px 0}
+  [hidden]{display:none!important}
+  @media(max-width:600px){.home-screen,.store-screen{padding:12px}}
 </style>
 </head>
 <body>
@@ -146,7 +161,33 @@
   <p>Jogue Game Boy, Game Boy Color, Game Boy Advance e Atari (2600, 7800 e Lynx) no navegador. Escolha uma ROM da biblioteca ou envie a sua.</p>
 </header>
 
-<main>
+<nav class="hub-nav" aria-label="Navegação">
+  <button class="primary" id="homeNav">Início</button>
+  <button id="playNav">Jogar</button>
+  <button id="storeNav">Loja de ROMs</button>
+</nav>
+
+<section class="home-screen" id="homeScreen">
+  <div class="home-intro">
+    <h2>Qual console você quer jogar?</h2>
+    <p>Escolha uma plataforma para abrir sua biblioteca de jogos.</p>
+  </div>
+  <div class="systems-grid">
+    <button class="system-card" data-system="GB"><strong>Game Boy</strong><span>GB</span></button>
+    <button class="system-card" data-system="GBC"><strong>Game Boy Color</strong><span>GBC</span></button>
+    <button class="system-card" data-system="GBA"><strong>Game Boy Advance</strong><span>GBA</span></button>
+    <button class="system-card" data-system="NES"><strong>Nintendinho</strong><span>Nintendo / NES</span></button>
+    <button class="system-card" data-system="2600"><strong>Atari 2600</strong><span>Atari</span></button>
+    <button class="system-card" data-system="7800"><strong>Atari 7800</strong><span>Atari</span></button>
+    <button class="system-card" data-system="Lynx"><strong>Atari Lynx</strong><span>Atari</span></button>
+  </div>
+  <div class="home-actions">
+    <button class="primary" id="homePlay">Abrir jogos</button>
+    <button id="homeStore">Ir para loja de ROMs</button>
+  </div>
+</section>
+
+<main id="playScreen" hidden>
   <section class="console" id="console" aria-label="Console">
     <div class="bezel">
       <small>DOT MATRIX WITH STEREO SOUND</small>
@@ -191,12 +232,23 @@
 
     <div class="console-actions">
       <label class="btn" style="margin:0" for="localFile" tabindex="0" id="localLabel">Abrir arquivo local</label>
-      <input type="file" id="localFile" accept=".gb,.gbc,.gba,.a26,.a78,.lnx" hidden>
+      <input type="file" id="localFile" accept=".gb,.gbc,.gba,.nes,.a26,.a78,.lnx" hidden>
       <button id="fullBtn" class="ghost">Tela cheia</button>
       <label class="lite"><input type="checkbox" id="lite"> Modo leve (GBA)</label>
     </div>
   </section>
+  <section class="library" aria-label="Jogos do console selecionado">
+    <h2>Jogos disponíveis</h2>
+    <p class="hint" id="selectedConsoleLabel">Jogos do console escolhido na tela inicial.</p>
+    <div class="toolbar">
+      <input type="search" id="playSearch" placeholder="Buscar jogo..." aria-label="Buscar jogo">
+    </div>
+    <ul class="list" id="playList"></ul>
+  </section>
 
+</main>
+
+<section class="store-screen" id="storeScreen" hidden>
   <section class="library" aria-label="Biblioteca de ROMs">
     <h2>Biblioteca compartilhada</h2>
     <p class="hint">ROMs enviadas por todo mundo que usa o site.</p>
@@ -207,12 +259,12 @@
     </div>
     <ul class="list" id="list"></ul>
   </section>
-</main>
+</section>
 
 <dialog id="uploadDlg">
   <h3>Enviar ROM</h3>
-  <label for="upFile">Arquivo (.gb, .gbc, .gba, .a26, .a78 ou .lnx, até 32 MB)</label>
-  <input type="file" id="upFile" accept=".gb,.gbc,.gba,.a26,.a78,.lnx">
+  <label for="upFile">Arquivo (.gb, .gbc, .gba, .a26, .a78 ou .lnx, .nes, até 32 MB)</label>
+  <input type="file" id="upFile" accept=".gb,.gbc,.gba,.nes,.a26,.a78,.lnx">
   <label for="upName">Nome do jogo</label>
   <input type="text" id="upName" maxlength="60" placeholder="Ex.: Tetris">
   <label for="upUser">Seu apelido</label>
@@ -265,7 +317,41 @@ function ownerToken() {
   }
   return t;
 }
+
 let TOKEN = ownerToken();
+let library = [];
+
+let selectedSystem = localStorage.getItem('pocket-console') || 'GB';
+let currentView = 'home';
+function showView(view) {
+  currentView = view;
+  $('homeScreen').hidden = view !== 'home';
+  $('playScreen').hidden = view !== 'play';
+  $('storeScreen').hidden = view !== 'store';
+  $('homeNav').classList.toggle('primary', view === 'home');
+  $('playNav').classList.toggle('primary', view === 'play');
+  $('storeNav').classList.toggle('primary', view === 'store');
+  if (view === 'store') loadLibrary();
+}
+function selectSystem(system) {
+  selectedSystem = system;
+  localStorage.setItem('pocket-console', system);
+  document.querySelectorAll('.system-card').forEach((card) =>
+    card.classList.toggle('selected', card.dataset.system === system));
+  const label = document.querySelector(`.system-card[data-system="${system}"] strong`);
+  $('selectedConsoleLabel').textContent = label ? `Console selecionado: ${label.textContent}` : `Console: ${system}`;
+  renderList();
+}
+document.querySelectorAll('.system-card').forEach(card =>
+  card.addEventListener('click', () => selectSystem(card.dataset.system)));
+$('homeNav').addEventListener('click', () => showView('home'));
+$('playNav').addEventListener('click', () => showView('play'));
+$('storeNav').addEventListener('click', () => showView('store'));
+$('homePlay').addEventListener('click', () => { showView('play'); renderList(); });
+$('homeStore').addEventListener('click', () => showView('store'));
+selectSystem(selectedSystem);
+showView('home');
+
 
 /* ---------- Emulador ---------- */
 // Usa o emulador guardado no servidor (public/emulator/data) se estiver instalado; senão, o CDN.
@@ -284,6 +370,7 @@ async function getEmuPath() {
 
 function systemFromName(name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'nes') return { core: 'nes', label: 'Nintendo / NES', ratio: '4 / 3' };
   if (ext === 'gba') return { core: 'gba', label: 'GBA' };
   if (ext === 'a26') return { core: 'atari2600', label: 'Atari 2600', ratio: '4 / 3' };
   if (ext === 'a78') return { core: 'atari7800', label: 'Atari 7800', ratio: '4 / 3' };
@@ -322,6 +409,21 @@ async function launch(bytes, fileName, title, romId = null) {
   const doc = `<!doctype html><html><head><style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{width:100%;height:100%}
 .ejs_virtualGamepad_parent,.ejs_virtualGamepad_open{display:none!important}
+
+  .hub-nav{max-width:1100px;margin:10px auto;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap}
+  .hub-nav button,.home-actions button{padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700}
+  .hub-nav button.primary,.home-actions button.primary{background:var(--magenta);color:white}
+  .home-screen,.store-screen{max-width:1100px;margin:12px auto 40px;padding:16px}
+  .home-intro{text-align:center;margin:12px 0 24px}
+  .home-intro h2{font-size:clamp(1.5rem,4vw,2.2rem);margin:0}
+  .home-intro p{color:var(--ink-soft)}
+  .systems-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+  .system-card{min-height:115px;padding:16px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:8px;font:inherit;cursor:pointer}
+  .system-card strong{font-size:1.05rem}.system-card span{color:var(--ink-soft);font-size:.85rem}
+  .system-card.selected{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta)}
+  .home-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:24px 0}
+  [hidden]{display:none!important}
+  @media(max-width:600px){.home-screen,.store-screen{padding:12px}}
 </style></head><body><div id="game"></div>
 <script>
 ['keydown','keyup'].forEach(function(t){window.addEventListener(t,function(e){
@@ -674,7 +776,6 @@ $('useCode').addEventListener('click', async () => {
 });
 
 /* ---------- Biblioteca (servidor) ---------- */
-let library = [];
 
 async function loadLibrary() {
   $('list').innerHTML = '<li class="empty">Carregando…</li>';
@@ -691,9 +792,13 @@ async function loadLibrary() {
 }
 
 function renderList() {
-  const q = $('search').value.trim().toLowerCase();
-  const items = library.filter((r) => r.name.toLowerCase().includes(q));
-  $('list').innerHTML = items.length ? items.map((r) => `
+  const systemAliases = { GB: ['GB'], GBC: ['GBC'], GBA: ['GBA'], NES: ['Nintendo / NES'], '2600': ['2600'], '7800': ['7800'], Lynx: ['Lynx'] };
+  const allowed = systemAliases[selectedSystem] || [];
+  const qPlay = $('playSearch').value.trim().toLowerCase();
+  const playItems = library.filter((r) => allowed.includes(r.system) && r.name.toLowerCase().includes(qPlay));
+  const qStore = $('search').value.trim().toLowerCase();
+  const storeItems = library.filter((r) => r.name.toLowerCase().includes(qStore));
+  const markup = (items, emptyText) => items.length ? items.map((r) => `
     <li class="rom">
       <span class="name"><span class="tag">${esc(r.system)}</span>${esc(r.name)}</span>
       <span class="meta">${fmtSize(r.size)} · enviado por ${esc(r.uploader)}</span>
@@ -701,10 +806,16 @@ function renderList() {
         <button class="primary small" data-play="${esc(r.id)}">Jogar</button>
         ${r.mine ? `<button class="ghost small" data-del="${esc(r.id)}" aria-label="Remover ${esc(r.name)}">Remover</button>` : ''}
       </span>
-    </li>`).join('')
-    : `<li class="empty">${library.length ? 'Nenhum jogo com esse nome.' : 'A biblioteca está vazia. Seja o primeiro a enviar uma ROM!'}</li>`;
+    </li>`).join('') : `<li class="empty">${emptyText}</li>`;
+  $('playList').innerHTML = markup(playItems, 'Não há jogos deste console na biblioteca ainda.');
+  $('list').innerHTML = markup(storeItems, library.length ? 'Nenhum jogo com esse nome.' : 'A biblioteca está vazia. Envie uma ROM que você tem direito de usar.');
 }
 
+$('playList').addEventListener('click', (e) => {
+  const play = e.target.closest('[data-play]');
+  if (play) playFromLibrary(play.dataset.play, play);
+});
+$('playSearch').addEventListener('input', renderList);
 $('list').addEventListener('click', (e) => {
   const play = e.target.closest('[data-play]');
   const del = e.target.closest('[data-del]');
@@ -715,6 +826,7 @@ $('search').addEventListener('input', renderList);
 $('refresh').addEventListener('click', loadLibrary);
 
 async function playFromLibrary(id, btn) {
+  showView('play');
   const meta = library.find((r) => r.id === id);
   if (!meta) return;
   const old = btn.textContent;
@@ -754,8 +866,8 @@ $('doUpload').addEventListener('click', () => {
   const name = $('upName').value.trim();
   const uploader = $('upUser').value.trim() || 'anônimo';
   const status = $('upStatus');
-  if (!f) { status.textContent = 'Escolha um arquivo .gb, .gbc, .gba, .a26, .a78 ou .lnx.'; return; }
-  if (!/\.(gb|gbc|gba|a26|a78|lnx)$/i.test(f.name)) { status.textContent = 'Formato não suportado. Use .gb, .gbc, .gba, .a26, .a78 ou .lnx.'; return; }
+  if (!f) { status.textContent = 'Escolha um arquivo .gb, .gbc, .gba, .nes, .a26, .a78 ou .lnx.'; return; }
+  if (!/\.(gb|gbc|gba|nes|a26|a78|lnx)$/i.test(f.name)) { status.textContent = 'Formato não suportado. Use .gb, .gbc, .gba, .nes, .a26, .a78 ou .lnx.'; return; }
   if (f.size > 32 * 1024 * 1024) { status.textContent = 'Arquivo grande demais. O limite é 32 MB.'; return; }
   if (!name) { status.textContent = 'Dê um nome ao jogo.'; return; }
   localStorage.setItem('pocket-user', uploader);

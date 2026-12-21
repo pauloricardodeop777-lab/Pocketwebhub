@@ -17,7 +17,7 @@ const REQUIRED = [
   'loader.js',
   'emulator.min.js',
   'emulator.min.css',
-  'cores/gambatte-wasm.data',   // Game Boy / Game Boy Color
+  'cores/gambatte-wasm.data',\n  'cores/fceumm-wasm.data',  // Nintendo / NES   // Game Boy / Game Boy Color
   'cores/mgba-wasm.data',       // Game Boy Advance
   'cores/stella2014-wasm.data', // Atari 2600
   'cores/prosystem-wasm.data',  // Atari 7800
@@ -31,7 +31,7 @@ const OPTIONAL = [
   'compression/libunrar.js.mem',
   'localization/en.json',
   'localization/pt-BR.json',
-  'cores/reports/gambatte.json',
+  'cores/reports/gambatte.json',\n  'cores/reports/fceumm.json',
   'cores/reports/mgba.json',
   'cores/reports/stella2014.json',
   'cores/reports/prosystem.json',
