@@ -414,4 +414,42 @@ function notFound(res) { res.writeHead(404, { 'Content-Type': 'text/plain; chars
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
 function stream(req, res, file, st, rel) {
   const ext = path.extname(file).toLowerCase();
-  const type = MIME[ext] 
+  const type = MIME[ext] || 'application/octet-stream';
+  const cache = rel.startsWith('/emulator/') ? 'public, max-age=604800' : 'no-cache';
+  const gzip = req.method === 'GET' && COMPRESSIBLE.has(ext) && st.size > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  const headers = { 'Content-Type': type, 'Cache-Control': cache, Vary: 'Accept-Encoding' };
+  if (gzip) headers['Content-Encoding'] = 'gzip'; else headers['Content-Length'] = st.size;
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD') return res.end();
+  const s = fs.createReadStream(file);
+  s.on('error', () => res.destroy());
+  if (gzip) s.pipe(zlib.createGzip({ level: 6 })).pipe(res); else s.pipe(res);
+}
+
+/* ---------- Servidor ---------- */
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    serveStatic(req, res, url);
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) send(res, 500, { error: 'Erro interno.' }); else res.destroy();
+  }
+});
+
+async function start() {
+  if (store.enabled) {
+    // Se a leitura falhar, não sobe: um índice vazio poderia apagar a biblioteca salva
+    const buf = await store.read('index.json');
+    index = buf ? JSON.parse(buf) : [];
+    console.log(`GitHub conectado: ${index.length} jogo(s) na biblioteca.`);
+  }
+  server.listen(PORT, () => {
+    console.log(`Pocket Hub rodando em http://localhost:${PORT}`);
+    console.log(`ROMs guardadas em: ${DATA_DIR}`);
+  });
+}
+start().catch((e) => { console.error('Não foi possível iniciar:', e.message); process.exit(1); });
