@@ -35,7 +35,7 @@
   h1 span { color: var(--magenta); }
   header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 60ch; }
 
-  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
 
   /* ---------- Console ---------- */
@@ -150,6 +150,57 @@
   .system-card strong{font-size:1.05rem}.system-card span{color:var(--ink-soft);font-size:.85rem}
   .system-card.selected{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta)}
   .home-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:24px 0}
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .store-screen{max-width:760px;--pad:16px}
+  @media(max-width:600px){.store-screen{--pad:12px}}
+  .store-top{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .store-search{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;height:48px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink-soft)}
+  .store-search:focus-within{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta)}
+  .store-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1rem}
+  .store-top .primary{flex:none;height:48px;padding:0 20px;white-space:nowrap}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:400;cursor:pointer}
+  .chip.on{background:var(--magenta);border-color:var(--magenta);color:#fff;font-weight:700}
+  .shelf{margin-top:8px}
+  .shelf h3{margin:0 0 10px;font-size:1.2rem}
+  .shelf-head{display:flex;align-items:baseline;gap:10px}
+  .shelf-head h3{margin:0}
+  .shelf-head .count{flex:1;color:var(--ink-soft);font-size:.9rem}
+  .shelf-head .ghost{margin-bottom:6px}
+  .gicon{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:16px;color:#fff;font-weight:900;font-size:1.35rem;letter-spacing:.02em;background:linear-gradient(145deg,hsl(var(--h) 55% 46%),hsl(var(--h2) 60% 30%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  .featured{list-style:none;margin:0 calc(var(--pad) * -1);padding:0 var(--pad) 8px;scroll-padding:0 var(--pad);display:flex;align-items:flex-start;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  .featured::-webkit-scrollbar{display:none}
+  .featured li{flex:none;width:112px;scroll-snap-align:start}
+  .feat{display:block;width:100%;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:400;text-align:left;cursor:pointer;border-radius:12px}
+  .feat .gicon{width:112px;height:112px;border-radius:26px;font-size:2.2rem}
+  .feat .app-name{margin-top:8px;-webkit-line-clamp:2}
+  .feat .app-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .apps{list-style:none;margin:0;padding:0}
+  .app{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .app:last-child{border-bottom:0}
+  .app-main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:400;text-align:left;cursor:pointer;border-radius:12px}
+  .app-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .app-name{font-weight:700;font-size:1rem;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .app-sub{color:var(--ink-soft);font-size:.85rem;display:flex;gap:10px}
+  .app-sub span+span{padding-left:10px;border-left:1px solid var(--line)}
+  .app .primary{flex:none}
+  .store-empty{color:var(--ink-soft);text-align:center;padding:28px 8px}
+  dialog.sheet{position:fixed;max-width:520px;padding:22px 20px 24px}
+  .gd-close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%;border-color:var(--line);font-weight:400}
+  .gd-head{display:flex;gap:16px;align-items:center;margin-right:36px}
+  .gd-head .gicon{width:84px;height:84px;border-radius:21px;font-size:1.8rem}
+  .gd-head h3{margin:0 0 2px;font-size:1.3rem;overflow-wrap:anywhere}
+  .gd-head p{margin:0;color:var(--ink-soft);font-size:.9rem}
+  .gd-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;text-align:center}
+  .gd-stats div+div{border-left:1px solid var(--line)}
+  .gd-stats b{display:block;font-size:1rem}
+  .gd-stats span{color:var(--ink-soft);font-size:.8rem}
+  .gd-actions{display:flex;gap:10px}
+  .gd-actions .primary{flex:1;padding:12px 16px}
+  .gd-about h4{margin:22px 0 6px;font-size:1.05rem}
+  .gd-about p{margin:0;color:var(--ink-soft);font-size:.9rem}
+  @media(max-width:600px){dialog.sheet{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;border-bottom:0}}
   [hidden]{display:none!important}
   @media(max-width:600px){.home-screen,.store-screen{padding:12px}}
 </style>
@@ -158,7 +209,6 @@
 
 <header>
   <h1>Pocket <span>Hub</span></h1>
-  <p>Jogue Game Boy, Game Boy Color, Game Boy Advance e Atari (2600, 7800 e Lynx) no navegador. Escolha uma ROM da biblioteca ou envie a sua.</p>
 </header>
 
 <nav class="hub-nav" aria-label="Navegação">
@@ -176,10 +226,6 @@
     <button class="system-card" data-system="GB"><strong>Game Boy</strong><span>GB</span></button>
     <button class="system-card" data-system="GBC"><strong>Game Boy Color</strong><span>GBC</span></button>
     <button class="system-card" data-system="GBA"><strong>Game Boy Advance</strong><span>GBA</span></button>
-    <button class="system-card" data-system="NES"><strong>Nintendinho</strong><span>Nintendo / NES</span></button>
-    <button class="system-card" data-system="2600"><strong>Atari 2600</strong><span>Atari</span></button>
-    <button class="system-card" data-system="7800"><strong>Atari 7800</strong><span>Atari</span></button>
-    <button class="system-card" data-system="Lynx"><strong>Atari Lynx</strong><span>Atari</span></button>
   </div>
   <div class="home-actions">
     <button class="primary" id="homePlay">Abrir jogos</button>
@@ -237,29 +283,38 @@
       <label class="lite"><input type="checkbox" id="lite"> Modo leve (GBA)</label>
     </div>
   </section>
-  <section class="library" aria-label="Jogos do console selecionado">
-    <h2>Jogos disponíveis</h2>
-    <p class="hint" id="selectedConsoleLabel">Jogos do console escolhido na tela inicial.</p>
-    <div class="toolbar">
-      <input type="search" id="playSearch" placeholder="Buscar jogo..." aria-label="Buscar jogo">
-    </div>
-    <ul class="list" id="playList"></ul>
-  </section>
-
 </main>
 
 <section class="store-screen" id="storeScreen" hidden>
-  <section class="library" aria-label="Biblioteca de ROMs">
-    <h2>Biblioteca compartilhada</h2>
-    <p class="hint">ROMs enviadas por todo mundo que usa o site.</p>
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="Buscar jogo…" aria-label="Buscar jogo">
-      <button class="primary" id="openUpload">Enviar ROM</button>
+  <h2 class="sr-only">Loja de ROMs</h2>
+  <div class="store-top">
+    <div class="store-search">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm6-1.5L21 21"/></svg>
+      <input type="search" id="search" placeholder="Pesquisar jogos" aria-label="Pesquisar jogos">
+    </div>
+    <button class="primary" id="openUpload">Enviar ROM</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por console"></div>
+
+  <section class="shelf" id="featuredWrap" hidden aria-labelledby="featTitle">
+    <h3 id="featTitle">Novidades</h3>
+    <ul class="featured" id="featured"></ul>
+  </section>
+
+  <section class="shelf" aria-labelledby="allTitle">
+    <div class="shelf-head">
+      <h3 id="allTitle">Todos os jogos</h3>
+      <span class="count" id="storeCount"></span>
       <button class="ghost small" id="refresh">Atualizar</button>
     </div>
-    <ul class="list" id="list"></ul>
+    <ul class="apps" id="list"></ul>
   </section>
 </section>
+
+<dialog id="gameDlg" class="sheet" aria-labelledby="gdTitle">
+  <button class="gd-close" id="gdClose" aria-label="Fechar">✕</button>
+  <div id="gameBody"></div>
+</dialog>
 
 <dialog id="uploadDlg">
   <h3>Enviar ROM</h3>
@@ -320,6 +375,12 @@ function ownerToken() {
 
 let TOKEN = ownerToken();
 let library = [];
+const SYS_ORDER = ['GB', 'GBC', 'GBA', 'Nintendo / NES', '2600', '7800', 'Lynx'];
+const SYS_NAME = { GB: 'Game Boy', GBC: 'Game Boy Color', GBA: 'Game Boy Advance', 'Nintendo / NES': 'Nintendinho', '2600': 'Atari 2600', '7800': 'Atari 7800', Lynx: 'Atari Lynx' };
+const SYS_SHORT = { 'Nintendo / NES': 'NES' };
+const sysName = (s) => SYS_NAME[s] || s;
+let storeFilter = 'all';
+
 
 let selectedSystem = localStorage.getItem('pocket-console') || 'GB';
 let currentView = 'home';
@@ -338,8 +399,6 @@ function selectSystem(system) {
   localStorage.setItem('pocket-console', system);
   document.querySelectorAll('.system-card').forEach((card) =>
     card.classList.toggle('selected', card.dataset.system === system));
-  const label = document.querySelector(`.system-card[data-system="${system}"] strong`);
-  $('selectedConsoleLabel').textContent = label ? `Console selecionado: ${label.textContent}` : `Console: ${system}`;
   renderList();
 }
 document.querySelectorAll('.system-card').forEach(card =>
@@ -778,49 +837,105 @@ $('useCode').addEventListener('click', async () => {
 /* ---------- Biblioteca (servidor) ---------- */
 
 async function loadLibrary() {
-  $('list').innerHTML = '<li class="empty">Carregando…</li>';
+  $('list').innerHTML = '<li class="store-empty">Carregando…</li>';
   try {
     const r = await fetch('/api/roms', { headers: { 'X-Owner-Token': TOKEN } });
     if (!r.ok) throw new Error(r.status);
     library = await r.json();
   } catch (e) {
     console.error(e);
-    $('list').innerHTML = '<li class="empty">Não foi possível falar com o servidor. Toque em Atualizar para tentar de novo.</li>';
+    $('list').innerHTML = '<li class="store-empty">Não foi possível falar com o servidor. Toque em Atualizar para tentar de novo.</li>';
     return;
   }
   renderList();
 }
 
-function renderList() {
-  const systemAliases = { GB: ['GB'], GBC: ['GBC'], GBA: ['GBA'], NES: ['Nintendo / NES'], '2600': ['2600'], '7800': ['7800'], Lynx: ['Lynx'] };
-  const allowed = systemAliases[selectedSystem] || [];
-  const qPlay = $('playSearch').value.trim().toLowerCase();
-  const playItems = library.filter((r) => allowed.includes(r.system) && r.name.toLowerCase().includes(qPlay));
-  const qStore = $('search').value.trim().toLowerCase();
-  const storeItems = library.filter((r) => r.name.toLowerCase().includes(qStore));
-  const markup = (items, emptyText) => items.length ? items.map((r) => `
-    <li class="rom">
-      <span class="name"><span class="tag">${esc(r.system)}</span>${esc(r.name)}</span>
-      <span class="meta">${fmtSize(r.size)} · enviado por ${esc(r.uploader)}</span>
-      <span class="acts">
-        <button class="primary small" data-play="${esc(r.id)}">Jogar</button>
-        ${r.mine ? `<button class="ghost small" data-del="${esc(r.id)}" aria-label="Remover ${esc(r.name)}">Remover</button>` : ''}
-      </span>
-    </li>`).join('') : `<li class="empty">${emptyText}</li>`;
-  $('playList').innerHTML = markup(playItems, 'Não há jogos deste console na biblioteca ainda.');
-  $('list').innerHTML = markup(storeItems, library.length ? 'Nenhum jogo com esse nome.' : 'A biblioteca está vazia. Envie uma ROM que você tem direito de usar.');
+function iconFor(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.codePointAt(0)) % 360;
+  const w = name.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const ini = ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase();
+  return `<span class="gicon" style="--h:${h};--h2:${(h + 40) % 360}" aria-hidden="true">${esc(ini)}</span>`;
 }
 
-$('playList').addEventListener('click', (e) => {
+function renderList() {
+  /* ---- Loja ---- */
+  const q = $('search').value.trim().toLowerCase();
+  const present = SYS_ORDER.filter((x) => library.some((r) => r.system === x));
+  if (storeFilter !== 'all' && !present.includes(storeFilter)) storeFilter = 'all';
+  $('chips').hidden = !present.length;
+  $('chips').innerHTML = ['all', ...present].map((x) =>
+    `<button class="chip${x === storeFilter ? ' on' : ''}" data-chip="${esc(x)}" aria-pressed="${x === storeFilter}">${x === 'all' ? 'Todos' : esc(sysName(x))}</button>`).join('');
+
+  const items = library.filter((r) => (storeFilter === 'all' || r.system === storeFilter) && r.name.toLowerCase().includes(q));
+  const fresh = !q && storeFilter === 'all' && library.length >= 3 ? [...library].sort((a, b) => b.date - a.date).slice(0, 10) : [];
+  $('featuredWrap').hidden = !fresh.length;
+  $('featured').innerHTML = fresh.map((r) => `
+    <li><button class="feat" data-open="${esc(r.id)}" aria-label="Ver detalhes de ${esc(r.name)}">
+      ${iconFor(r.name)}
+      <span class="app-name">${esc(r.name)}</span>
+      <span class="app-sub">${esc(sysName(r.system))}</span>
+    </button></li>`).join('');
+
+  $('storeCount').textContent = library.length ? `${items.length} ${items.length === 1 ? 'jogo' : 'jogos'}` : '';
+  $('list').innerHTML = items.length ? items.map((r) => `
+    <li class="app">
+      <button class="app-main" data-open="${esc(r.id)}" aria-label="Ver detalhes de ${esc(r.name)}">
+        ${iconFor(r.name)}
+        <span class="app-text">
+          <span class="app-name">${esc(r.name)}</span>
+          <span class="app-sub">${esc(r.uploader)}</span>
+          <span class="app-sub"><span>${esc(SYS_SHORT[r.system] || r.system)}</span><span>${fmtSize(r.size)}</span></span>
+        </span>
+      </button>
+      <button class="primary small" data-play="${esc(r.id)}">Jogar</button>
+    </li>`).join('')
+    : `<li class="store-empty">${library.length ? 'Nenhum jogo encontrado. Tente outro nome ou escolha Todos.' : 'A loja ainda está vazia. Toque em Enviar ROM para publicar o primeiro jogo.'}</li>`;
+}
+
+function openGame(id) {
+  const r = library.find((x) => x.id === id);
+  if (!r) return;
+  const date = new Date(r.date).toLocaleDateString('pt-BR');
+  $('gameBody').innerHTML = `
+    <div class="gd-head">${iconFor(r.name)}<div><h3 id="gdTitle">${esc(r.name)}</h3><p>${esc(r.uploader)}</p><p>${esc(sysName(r.system))}</p></div></div>
+    <div class="gd-stats">
+      <div><b>${fmtSize(r.size)}</b><span>Tamanho</span></div>
+      <div><b>${esc(SYS_SHORT[r.system] || r.system)}</b><span>Console</span></div>
+      <div><b>${esc(date)}</b><span>Enviado em</span></div>
+    </div>
+    <div class="gd-actions">
+      <button class="primary" data-play="${esc(r.id)}">Jogar</button>
+      ${r.mine ? `<button class="ghost" data-del="${esc(r.id)}">Remover</button>` : ''}
+    </div>
+    <div class="gd-about"><h4>Sobre este jogo</h4>
+      <p>Enviado por ${esc(r.uploader)}. Arquivo: ${esc(r.fileName)}. Ele roda direto no navegador, sem instalar nada.</p></div>`;
+  $('gameDlg').showModal();
+}
+$('gdClose').addEventListener('click', () => $('gameDlg').close());
+$('gameDlg').addEventListener('click', (e) => { if (e.target === $('gameDlg')) $('gameDlg').close(); });
+$('gameBody').addEventListener('click', (e) => {
   const play = e.target.closest('[data-play]');
-  if (play) playFromLibrary(play.dataset.play, play);
+  const del = e.target.closest('[data-del]');
+  if (play) { $('gameDlg').close(); playFromLibrary(play.dataset.play, play); }
+  if (del) { $('gameDlg').close(); removeRom(del.dataset.del); }
 });
-$('playSearch').addEventListener('input', renderList);
+$('chips').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-chip]');
+  if (chip) { storeFilter = chip.dataset.chip; renderList(); }
+});
+$('featured').addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]');
+  if (open) openGame(open.dataset.open);
+});
+
 $('list').addEventListener('click', (e) => {
   const play = e.target.closest('[data-play]');
   const del = e.target.closest('[data-del]');
+  const open = e.target.closest('[data-open]');
   if (play) playFromLibrary(play.dataset.play, play);
-  if (del) removeRom(del.dataset.del);
+  else if (del) removeRom(del.dataset.del);
+  else if (open) openGame(open.dataset.open);
 });
 $('search').addEventListener('input', renderList);
 $('refresh').addEventListener('click', loadLibrary);
