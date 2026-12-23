@@ -6,7 +6,7 @@ Pushed to GitHub with Pack2Git.
 
 - `public`
 
-6 files were committed in the first push.
+7 files were committed in the first push.
 
 ## Getting started
 
@@ -17,4 +17,4 @@ cd Pocketwebhub
 
 ## Licence
 
-Released under the Unlicense licence — see `LICENSE`.
+Released under the MIT licence — see `LICENSE`.

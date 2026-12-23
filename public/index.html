@@ -201,7 +201,17 @@
   .gd-about h4{margin:22px 0 6px;font-size:1.05rem}
   .gd-about p{margin:0;color:var(--ink-soft);font-size:.9rem}
   @media(max-width:600px){dialog.sheet{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;border-bottom:0}}
-  [hidden]{display:none!important}
+  .speed{display:flex;align-items:stretch;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .speed #ffBtn{flex:1 1 130px;padding:12px 14px;font-size:1rem}
+  .speed #ffBtn[aria-pressed="true"]{background:var(--magenta);border-color:var(--magenta);color:#fff}
+  .speed-stat{flex:1 1 110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border:2px solid var(--line);border-radius:14px;text-align:center}
+  .speed-stat b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .speed-stat span{color:var(--ink-soft);font-size:.78rem}
+  .speed-stat.low b{color:var(--magenta)}
+  .stepper{display:flex;align-items:center;gap:8px}
+  .stepper b{min-width:3.6ch}
+  .stepper button{width:32px;height:32px;padding:0;line-height:1;font-size:1.1rem}
+  .speed-hint{min-height:1.2em;margin:6px 2px 0;font-size:.82rem;color:var(--ink-soft)}
   @media(max-width:600px){.home-screen,.store-screen{padding:12px}}
 </style>
 </head>
@@ -248,6 +258,20 @@
       <button id="qLoad" disabled>Carregar rápido</button>
     </div>
     <p class="quickmsg" id="quickMsg" role="status"></p>
+
+    <div class="speed" aria-label="Velocidade do jogo">
+      <button id="ffBtn" aria-pressed="false" disabled>⏩ Acelerar</button>
+      <div class="speed-stat" id="spNowBox"><b id="spNow">—</b><span>velocidade agora</span></div>
+      <div class="speed-stat speed-max">
+        <div class="stepper">
+          <button class="ghost small" id="spMinus" aria-label="Diminuir velocidade máxima">−</button>
+          <b id="spMax">200%</b>
+          <button class="ghost small" id="spPlus" aria-label="Aumentar velocidade máxima">+</button>
+        </div>
+        <span>velocidade máxima</span>
+      </div>
+    </div>
+    <p class="speed-hint" id="spHint" role="status"></p>
 
     <div class="pad" id="pad" aria-label="Controles do jogo">
       <div class="shoulders">
@@ -510,6 +534,8 @@ EJS_defaultOptions=${JSON.stringify(opts)};
   frame.srcdoc = doc;
   screen.appendChild(frame);
   gameLoaded = true;
+  sysCore = sys.core; ffOn = false; spLast = null; syncFF(); $('ffBtn').disabled = false;
+  $('spNow').textContent = '—';
   currentRomId = romId;
   currentTitle = title;
   currentFile = fileName;
@@ -636,6 +662,67 @@ window.addEventListener('blur', () => Object.keys(pressed).forEach((i) => setBtn
 const saveDlg = $('saveDlg');
 const sStatus = (t) => { $('saveStatus').textContent = t; };
 const gm = () => { const e = emu(); return e && e.gameManager; };
+
+/* ---------- Velocidade: acelerar, velocidade atual e máxima ---------- */
+const NATIVE_FPS = { gb: 59.73, gba: 59.73, nes: 60.1, atari2600: 60, atari7800: 60, lynx: 75 };
+const FF_MIN = 100, FF_MAX = 500, FF_STEP = 50;
+let sysCore = 'gb';
+let ffOn = false;
+let ffMax = Number(localStorage.getItem('pocket-ffmax')) || 200;
+ffMax = Math.min(FF_MAX, Math.max(FF_MIN, Math.round(ffMax / FF_STEP) * FF_STEP));
+let spLast = null;
+
+function syncFF() {
+  $('ffBtn').setAttribute('aria-pressed', String(ffOn));
+  $('ffBtn').textContent = ffOn ? '⏸ Velocidade normal' : '⏩ Acelerar';
+  $('spMax').textContent = ffMax + '%';
+  $('spMinus').disabled = ffMax <= FF_MIN;
+  $('spPlus').disabled = ffMax >= FF_MAX;
+}
+function applyFF() {
+  const g = gm();
+  if (!g || typeof g.toggleFastForward !== 'function') return false;
+  try {
+    if (typeof g.setFastForwardRatio === 'function') g.setFastForwardRatio(ffMax / 100);
+    g.toggleFastForward(ffOn ? 1 : 0);
+    return true;
+  } catch { return false; }
+}
+$('ffBtn').addEventListener('click', () => {
+  ffOn = !ffOn;
+  if (!applyFF()) { ffOn = false; $('quickMsg').textContent = 'O emulador ainda está carregando. Tente de novo em alguns segundos.'; }
+  syncFF();
+});
+function stepMax(d) {
+  ffMax = Math.min(FF_MAX, Math.max(FF_MIN, ffMax + d * FF_STEP));
+  localStorage.setItem('pocket-ffmax', String(ffMax));
+  if (ffOn) applyFF();
+  syncFF();
+}
+$('spMinus').addEventListener('click', () => stepMax(-1));
+$('spPlus').addEventListener('click', () => stepMax(1));
+syncFF();
+
+// Mede a velocidade real contando os quadros que o núcleo já executou
+setInterval(() => {
+  if (!gameLoaded || document.hidden) { spLast = null; return; }
+  let n = null;
+  try { const g = gm(); if (g && typeof g.getFrameNum === 'function') n = g.getFrameNum(); } catch {}
+  if (typeof n !== 'number' || !isFinite(n)) { $('spNow').textContent = '—'; spLast = null; return; }
+  const now = performance.now();
+  if (spLast && n >= spLast.f && now > spLast.t) {
+    if (n === spLast.f) { $('spNow').textContent = 'pausado'; $('spNowBox').classList.remove('low'); $('spHint').textContent = ''; }
+    else {
+      const fps = (n - spLast.f) / ((now - spLast.t) / 1000);
+      const pct = Math.round((fps / (NATIVE_FPS[sysCore] || 60)) * 100);
+      $('spNow').textContent = pct + '%';
+      const low = !ffOn && pct < 90;
+      $('spNowBox').classList.toggle('low', low);
+      $('spHint').textContent = low ? 'Abaixo de 100%: o aparelho está com dificuldade de acompanhar o jogo.' : '';
+    }
+  }
+  spLast = { f: n, t: now };
+}, 1000);
 const safeName = () => (currentTitle || 'jogo').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'jogo';
 
 function download(bytes, name) {

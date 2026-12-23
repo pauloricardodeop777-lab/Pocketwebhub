@@ -30,7 +30,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_ROM = 32 * 1024 * 1024;
 const MAX_TOTAL = (Number(process.env.MAX_TOTAL_MB) || (store.enabled ? 500 : 2048)) * 1024 * 1024;
 const UPLOADS_PER_HOUR = Number(process.env.UPLOADS_PER_HOUR) || 15;
-const EXTS = { gb: 'GB', gbc: 'GBC', gba: 'GBA', a26: '2600', a78: '7800', lnx: 'Lynx' };
+const EXTS = { gb: 'GB', gbc: 'GBC', gba: 'GBA', nes: 'Nintendo / NES', a26: '2600', a78: '7800', lnx: 'Lynx' };
 
 fs.mkdirSync(ROM_DIR, { recursive: true });
 fs.mkdirSync(SAVE_DIR, { recursive: true });
@@ -340,7 +340,7 @@ async function api(req, res, url) {
     const ext = (fileName.split('.').pop() || '').toLowerCase();
     const name = clean(header(req, 'x-rom-name'), 60);
     const uploader = clean(header(req, 'x-uploader'), 24) || 'anônimo';
-    if (!EXTS[ext]) return send(res, 400, { error: 'Formato inválido. Use .gb, .gbc, .gba, .a26, .a78 ou .lnx.' });
+    if (!EXTS[ext]) return send(res, 400, { error: 'Formato inválido. Use .gb, .gbc, .gba, .a26, .a78, .lnx ou .nes.' });
     if (!name) return send(res, 400, { error: 'Dê um nome ao jogo.' });
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return send(res, 400, { error: 'Token inválido.' });
 
