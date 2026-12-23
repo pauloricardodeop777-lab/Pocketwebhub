@@ -243,7 +243,7 @@
       <div class="speed-stat speed-max">
         <div class="stepper">
           <button class="ghost small" id="spMinus" aria-label="Diminuir velocidade máxima">−</button>
-          <b id="spMax">200%</b>
+          <b id="spMax">100%</b>
           <button class="ghost small" id="spPlus" aria-label="Aumentar velocidade máxima">+</button>
         </div>
         <span>velocidade máxima</span>
@@ -635,10 +635,10 @@ const gm = () => { const e = emu(); return e && e.gameManager; };
 
 /* ---------- Velocidade: acelerar, velocidade atual e máxima ---------- */
 const NATIVE_FPS = { gb: 59.73, gba: 59.73, nes: 60.1, atari2600: 60, atari7800: 60, lynx: 75 };
-const FF_MIN = 100, FF_MAX = 500, FF_STEP = 50;
+const FF_MIN = 100, FF_MAX = 500, FF_STEP = 10;
 let sysCore = 'gb';
 let ffOn = false;
-let ffMax = Number(localStorage.getItem('pocket-ffmax')) || 200;
+let ffMax = Number(localStorage.getItem('pocket-ffmax')) || 100;
 ffMax = Math.min(FF_MAX, Math.max(FF_MIN, Math.round(ffMax / FF_STEP) * FF_STEP));
 let spLast = null;
 

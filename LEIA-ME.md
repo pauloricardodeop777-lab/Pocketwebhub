@@ -85,3 +85,6 @@ O Lynx pode exigir a BIOS `lynxboot.img` em alguns jogos.
 
 ### Pesquisa sem acentos
 A pesquisa da loja ignora acentos e diferenças entre maiúsculas/minúsculas. Por exemplo, `Pokemon` encontra títulos escritos como `Pokémon`, e `cafe` encontra `café`.
+
+### Velocidade do emulador
+O padrão inicial da velocidade máxima é 100%. Os botões ajustam em passos de 10%, entre 100% e 500%. A preferência escolhida fica salva no navegador.
