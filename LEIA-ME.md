@@ -1,5 +1,7 @@
 # Pocket Hub
 
+Site com duas telas: Emulador e Loja de jogos. A loja tem filtros por console.
+
 Site para jogar Game Boy, Game Boy Color, Game Boy Advance e Atari (2600, 7800 e Lynx) no navegador,
 com biblioteca de ROMs guardada no seu servidor.
 
@@ -30,7 +32,8 @@ ROMs ficam em `data/roms/` e a lista em `data/index.json`. Faça backup dessa pa
 |---|---|---|
 | PORT | 3000 | porta |
 | DATA_DIR | ./data | onde guardar as ROMs |
-| MAX_TOTAL_MB | 2048 | limite de armazenamento |
+| MAX_ROM_MB | 512 | limite por arquivo de ROM (upload e link remoto) |
+| MAX_TOTAL_MB | 2048 | limite total de armazenamento |
 | UPLOADS_PER_HOUR | 15 | envios por IP por hora |
 | TRUST_PROXY | (vazio) | defina como 1 atrás de nginx/Cloudflare |
 
@@ -78,3 +81,7 @@ na pasta, porque qualquer pessoa conseguiria baixá-las.
 Formatos aceitos: `.a26` (Atari 2600), `.a78` (Atari 7800) e `.lnx` (Atari Lynx).
 No Atari 2600 o botão de tiro é o **B** (0 no controle). Start e Select fazem Reset e Select do console.
 O Lynx pode exigir a BIOS `lynxboot.img` em alguns jogos.
+
+
+### Pesquisa sem acentos
+A pesquisa da loja ignora acentos e diferenças entre maiúsculas/minúsculas. Por exemplo, `Pokemon` encontra títulos escritos como `Pokémon`, e `cafe` encontra `café`.

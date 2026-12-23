@@ -6,7 +6,7 @@
  * Variáveis opcionais:
  *   PORT=3000            porta
  *   DATA_DIR=./data      onde as ROMs ficam guardadas
- *   MAX_TOTAL_MB=2048    limite total de armazenamento
+ *   MAX_ROM_MB=512       limite por ROM (upload e link remoto)\n *   MAX_TOTAL_MB=2048    limite total de armazenamento
  *   UPLOADS_PER_HOUR=15  limite de envios por IP por hora
  *   GITHUB_TOKEN, GITHUB_REPO  guarda os dados num repositório privado (ver github-store.js)
  *   TRUST_PROXY=1        use se estiver atrás de nginx/Cloudflare (lê X-Forwarded-For)
@@ -27,7 +27,7 @@ const ROM_DIR = path.join(DATA_DIR, 'roms');
 const SAVE_DIR = path.join(DATA_DIR, 'saves');
 const INDEX_FILE = path.join(DATA_DIR, 'index.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const MAX_ROM = 32 * 1024 * 1024;
+const MAX_ROM = (Number(process.env.MAX_ROM_MB) || 512) * 1024 * 1024;
 const MAX_TOTAL = (Number(process.env.MAX_TOTAL_MB) || (store.enabled ? 500 : 2048)) * 1024 * 1024;
 const UPLOADS_PER_HOUR = Number(process.env.UPLOADS_PER_HOUR) || 15;
 const EXTS = { gb: 'GB', gbc: 'GBC', gba: 'GBA', nes: 'Nintendo / NES', a26: '2600', a78: '7800', lnx: 'Lynx' };
@@ -263,11 +263,11 @@ function fetchRemote(urlStr, hops) {
       }
       if (r.statusCode !== 200) { r.resume(); return finish(reject, httpErr(502, `O site respondeu com erro ${r.statusCode}.`)); }
       const len = Number(r.headers['content-length']);
-      if (len > MAX_ROM) { r.resume(); return finish(reject, httpErr(413, 'Arquivo grande demais (máx. 32 MB).')); }
+      if (len > MAX_ROM) { r.resume(); return finish(reject, httpErr(413, `Arquivo grande demais (máx. ${Math.round(MAX_ROM / 1024 / 1024)} MB).`)); }
       const chunks = []; let size = 0;
       r.on('data', (c) => {
         size += c.length;
-        if (size > MAX_ROM) { req.destroy(); return finish(reject, httpErr(413, 'Arquivo grande demais (máx. 32 MB).')); }
+        if (size > MAX_ROM) { req.destroy(); return finish(reject, httpErr(413, `Arquivo grande demais (máx. ${Math.round(MAX_ROM / 1024 / 1024)} MB).`)); }
         chunks.push(c);
       });
       r.on('end', () => finish(resolve, { buf: Buffer.concat(chunks), headers: r.headers, finalUrl: u.href }));
@@ -347,7 +347,7 @@ async function api(req, res, url) {
     const used = index.reduce((n, m) => n + m.size, 0);
     let body;
     try { body = await readBody(req, MAX_ROM); }
-    catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? 'Arquivo grande demais (máx. 32 MB).' : 'Falha no envio.' }); }
+    catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? `Arquivo grande demais (máx. ${Math.round(MAX_ROM / 1024 / 1024)} MB).` : 'Falha no envio.' }); }
     if (body.length < 0x150) return send(res, 400, { error: 'Arquivo pequeno demais para ser uma ROM.' });
     if (used + body.length > MAX_TOTAL) return send(res, 507, { error: 'A biblioteca está cheia.' });
 
